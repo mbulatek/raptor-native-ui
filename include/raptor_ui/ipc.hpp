@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "raptor_ui/software_info.hpp"
 
 namespace raptor::ui {
 
@@ -34,6 +35,7 @@ struct SequencerTrackSummary {
     int midi_channel_in {-1};   // 0..16, -1 unknown
     int midi_channel_out {-1};  // 1..16, -1 unknown
     bool send_sync_enabled {false};
+    std::uint32_t send_sync_ppqn {24};
     std::vector<SequencerControllerLaneSummary> controller_lanes;
 };
 
@@ -56,6 +58,18 @@ struct UiConfirmationSummary {
     bool confirm_selected {false};
 };
 
+struct UiListOptionSummary {
+    std::string value;
+    std::string label;
+};
+
+struct UiListEditorSummary {
+    bool active {false};
+    std::string title;
+    std::vector<UiListOptionSummary> options;
+    std::uint32_t selected_index {0};
+};
+
 struct PresentationSummary {
     std::string view {"song"};
     std::string page {"song.overview"};
@@ -64,6 +78,7 @@ struct PresentationSummary {
     std::uint32_t focus_index {0};
     bool editing {false};
     UiConfirmationSummary confirmation;
+    UiListEditorSummary list_editor;
 };
 
 struct UpstreamStatus {
@@ -79,6 +94,7 @@ struct UpstreamStatus {
     std::optional<std::uint64_t> pattern_revision;
     std::optional<double> bpm;
     std::optional<std::uint32_t> ppqn;
+    std::optional<std::uint32_t> clock_input_ppqn;
     std::string transport;
     std::string active_pattern;
     PresentationSummary presentation;
@@ -102,6 +118,9 @@ struct UpstreamStatus {
     std::string midi_out_endpoint_id;
     std::optional<int> midi_out_channel;
     std::string recording_quantize;
+    bool count_in_enabled {false};
+    bool count_in_active {false};
+    std::uint32_t count_in_bars {1};
     std::string loop_quantize;
     SequencerSongSummary song;
 };
@@ -126,6 +145,8 @@ struct UiSnapshot {
     std::uint64_t render_count {0};
     MidiEventSummary last_midi;
     UpstreamStatus sequencer;
+    SoftwareInfoSummary software_info;
+    bool focus_visible {true}; // Rendering only; device snapshots keep their normal focus.
 };
 
 class EventPublisher {
@@ -187,6 +208,7 @@ public:
 
     std::optional<UpstreamStatus> query_status(const std::string& request_id) const;
     std::optional<SequencerSongSummary> query_project(const std::string& request_id) const;
+    SoftwareInfoSummary query_software_info(const std::string& request_id) const;
 
 private:
     std::string endpoint_;

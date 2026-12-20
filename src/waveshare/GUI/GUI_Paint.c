@@ -79,7 +79,6 @@
 *
 ******************************************************************************/
 #include "GUI_Paint.h"
-#include "DEV_Config.h"
 #include "Debug.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -193,7 +192,7 @@ parameter:
 ******************************************************************************/
 void Paint_SetPixel(UWORD Xpoint, UWORD Ypoint, UWORD Color)
 {
-    if(Xpoint > Paint.Width || Ypoint > Paint.Height){
+    if(Xpoint >= Paint.Width || Ypoint >= Paint.Height){
         Debug("Exceeding display boundaries\r\n");
         return;
     }      
@@ -237,7 +236,7 @@ void Paint_SetPixel(UWORD Xpoint, UWORD Ypoint, UWORD Color)
         return;
     }
 
-    if(X > Paint.WidthMemory || Y > Paint.HeightMemory){
+    if(X >= Paint.WidthMemory || Y >= Paint.HeightMemory){
         Debug("Exceeding display boundaries\r\n");
         return;
     }
@@ -544,7 +543,9 @@ void Paint_DrawChar(UWORD Xpoint, UWORD Ypoint, const char Acsii_Char,
         return;
     }
 
-    uint32_t Char_Offset = (Acsii_Char - ' ') * Font->Height * (Font->Width / 8 + (Font->Width % 8 ? 1 : 0));
+    const unsigned char glyph = (unsigned char)Acsii_Char;
+    const unsigned char printable = glyph >= ' ' && glyph <= '~' ? glyph : '?';
+    uint32_t Char_Offset = (printable - ' ') * Font->Height * (Font->Width / 8 + (Font->Width % 8 ? 1 : 0));
     const unsigned char *ptr = &Font->table[Char_Offset];
 
     for (Page = 0; Page < Font->Height; Page ++ ) {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+#include <optional>
 #include <string>
 
 #include "raptor_ui/config.hpp"
@@ -8,6 +10,7 @@
 
 namespace raptor::ui {
 
+std::optional<std::uint64_t> count_in_beats_remaining(const UpstreamStatus& status);
 void apply_page_assignment(UiSnapshot& snapshot, const PageController& page_controller);
 UiSnapshot initialize_snapshot(const DisplayConfig& display_config,
                                const DisplayBackend& backend,

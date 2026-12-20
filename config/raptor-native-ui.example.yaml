@@ -13,10 +13,11 @@ logging:
 
 initial_scene: performance
 
+# Raptor uses SPI0 in mode 0 for both the main OLED (CE0) and the ESP32 (CE1).
 displays:
   - id: main
     driver: waveshare
-    model: oled_1in5
+    model: oled_1in5_b
     layout: auto
     rotation: 0
     refresh_period_ms: 250
@@ -25,45 +26,47 @@ displays:
       gpiochip: 0
       spi_device: 0
       spi_channel: 0
-      spi_speed_hz: 10000000
-      spi_flags: 3
+      spi_speed_hz: 400000
+      spi_flags: 0
       cs_gpio: -1
       reset_gpio: 16
       dc_gpio: 25
 
-  - id: sidecar
-    driver: waveshare
-    model: oled_1in5
-    layout: auto
-    rotation: 0
-    refresh_period_ms: 250
-    force_clear_each_frame: false
-    hardware:
-      gpiochip: 0
-      spi_device: 0
-      spi_channel: 1
-      spi_speed_hz: 10000000
-      spi_flags: 3
-      cs_gpio: -1
-      reset_gpio: 22
-      dc_gpio: 24
+  # Optional displays for custom wiring. Remap their SPI channels and GPIOs
+  # before enabling them and their assignments in every scene.
+  # - id: sidecar
+  #   driver: waveshare
+  #   model: oled_1in5
+  #   layout: auto
+  #   rotation: 0
+  #   refresh_period_ms: 250
+  #   force_clear_each_frame: false
+  #   hardware:
+  #     gpiochip: 0
+  #     spi_device: 0
+  #     spi_channel: 1
+  #     spi_speed_hz: 10000000
+  #     spi_flags: 0
+  #     cs_gpio: -1
+  #     reset_gpio: 22
+  #     dc_gpio: 24
 
-  - id: mini
-    driver: waveshare
-    model: oled_0in91
-    layout: auto
-    rotation: 0
-    refresh_period_ms: 500
-    force_clear_each_frame: false
-    hardware:
-      gpiochip: 0
-      spi_device: 0
-      spi_channel: 2
-      spi_speed_hz: 8000000
-      spi_flags: 3
-      cs_gpio: 6
-      reset_gpio: 23
-      dc_gpio: 18
+  # - id: mini
+  #   driver: waveshare
+  #   model: oled_0in91
+  #   layout: auto
+  #   rotation: 0
+  #   refresh_period_ms: 500
+  #   force_clear_each_frame: false
+  #   hardware:
+  #     gpiochip: 0
+  #     spi_device: 0
+  #     spi_channel: 2
+  #     spi_speed_hz: 8000000
+  #     spi_flags: 0
+  #     cs_gpio: 6
+  #     reset_gpio: 23
+  #     dc_gpio: 18
 
 pages:
   - id: boot_debug_main
@@ -122,6 +125,11 @@ pages:
     allowed_models: [oled_1in5_b]
     default_variant: square
 
+  - id: settings.software
+    type: settings
+    title: Software info
+    default_variant: square
+
   - id: chords.pads
     type: chords
     title: Chords pad
@@ -134,7 +142,7 @@ pages:
     allowed_models: [oled_1in5, oled_1in5_b]
     default_variant: square
 
-  - id: perf_recording_main
+  - id: recording.main
     type: recording
     title: Recording
     allowed_models: [oled_1in5, oled_1in5_b]
@@ -203,10 +211,10 @@ pages:
 assignments:
   - display_id: main
     page_id: song.overview
-  - display_id: sidecar
-    page_id: perf_midi_sidecar
-  - display_id: mini
-    page_id: perf_status_mini
+  # - display_id: sidecar
+  #   page_id: perf_midi_sidecar
+  # - display_id: mini
+  #   page_id: perf_status_mini
 
 scenes:
   - id: performance
@@ -214,37 +222,37 @@ scenes:
     assignments:
       - display_id: main
         page_id: song.overview
-      - display_id: sidecar
-        page_id: perf_midi_sidecar
-      - display_id: mini
-        page_id: perf_status_mini
+      # - display_id: sidecar
+      #   page_id: perf_midi_sidecar
+      # - display_id: mini
+      #   page_id: perf_status_mini
 
   - id: maintenance
     title: Maintenance
     assignments:
       - display_id: main
         page_id: maint_status_main
-      - display_id: sidecar
-        page_id: maint_status_sidecar
-      - display_id: mini
-        page_id: maint_status_mini
+      # - display_id: sidecar
+      #   page_id: maint_status_sidecar
+      # - display_id: mini
+      #   page_id: maint_status_mini
 
   - id: boot
     title: Boot Debug
     assignments:
       - display_id: main
         page_id: boot_debug_main
-      - display_id: sidecar
-        page_id: maint_status_sidecar
-      - display_id: mini
-        page_id: boot_debug_mini
+      # - display_id: sidecar
+      #   page_id: maint_status_sidecar
+      # - display_id: mini
+      #   page_id: boot_debug_mini
 
   - id: standby
     title: Standby
     assignments:
       - display_id: main
         page_id: standby_status_main
-      - display_id: sidecar
-        page_id: maint_status_sidecar
-      - display_id: mini
-        page_id: standby_status_mini
+      # - display_id: sidecar
+      #   page_id: maint_status_sidecar
+      # - display_id: mini
+      #   page_id: standby_status_mini

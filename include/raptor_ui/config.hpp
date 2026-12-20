@@ -12,7 +12,7 @@ struct DisplayConfig {
         int spi_device {0};
         int spi_channel {0};
         int spi_speed_hz {10'000'000};
-        int spi_flags {3};  // OLEDs typically use SPI mode 3
+        int spi_flags {0};
         int cs_gpio {8};
         int reset_gpio {27};
         int dc_gpio {25};

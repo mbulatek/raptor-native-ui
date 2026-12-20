@@ -1,0 +1,87 @@
+# Standalone scene: no service configuration, IPC endpoints or hardware needed.
+display:
+  model: oled_1in5_b  # Native 128x128 monochrome display; oled_1in5 also supports 4-bit grayscale.
+  layout: auto
+  rotation: 0
+
+render:
+  view: song
+  page: 1           # Pages are numbered from 1 (see --list-views).
+  track: bass       # Track ID for the Track and Recording views.
+  selection: 0     # 1-based field/row; 0 or omitted = no selection.
+  edit: 0          # 1-based field; >0 selects it and opens its editor (popup for lists).
+  scale: 4         # Integer enlargement; use 1 for the native panel resolution.
+  frame: 0         # Fixed scroll-animation frame for reproducible images.
+
+song:
+  id: song-01
+  name: Midnight Drive
+  slot: 1
+  bpm: 126
+  bars_total: 16
+  time_signature: [4, 4]
+  count_in:
+    enabled: true
+    bars: 2
+
+tracks:
+  - id: drums
+    name: Drum Machine
+    muted: false
+    midi_in: any
+    midi_out: drums-output
+    midi_out_label: TR-8S
+    channel_in: 0  # 0 = omni; output channels use 1..16.
+    channel_out: 10
+    send_sync: true
+    send_sync_ppqn: 24
+  - id: bass
+    name: Bass Synth
+    muted: false
+    midi_in: keyboard
+    midi_in_label: KeyStep
+    midi_out: bass-output
+    midi_out_label: Bass Station
+    channel_in: 1
+    channel_out: 2
+    send_sync: false
+    send_sync_ppqn: 24
+    controllers:
+      - {key: "cc:74", label: Cutoff, muted: false, event_count: 24}
+      - {key: "cc:71", label: Resonance, muted: true, event_count: 8}
+      - {key: pitch_bend, label: Pitch Bend, muted: false, event_count: 12}
+  - id: pad
+    name: Warm Pad
+    muted: true
+    midi_in: any
+    midi_out: pad-output
+    midi_out_label: Minilogue
+    channel_in: 0
+    channel_out: 3
+
+# Values for the existing native Settings fields, in their normal UI order.
+settings:
+  clock_source: internal
+  clock_midi_source: any
+  clock_input_ppqn: 16
+  loop_quantize: "1/16"
+  metronome_enabled: true
+  metronome_alsa_device: "hw:0,0"
+  recording_quantize: "1/16"
+
+# Settings page 2.
+software:
+  available: true
+  modules:
+    - {id: esp_main, version: 0.4.0, build_date: "20261105_0630"}
+
+# Optional data for the recording and chords views.
+recording:
+  bar: 1
+  beat: 3
+  count_in_active: false
+  ppqn: 24
+  # tick: 48  # Optional; when omitted the count-in uses bar/beat.
+chords:
+  octave: 4
+  pressed: [1, 5] # Pad numbers 1..8.

@@ -70,6 +70,7 @@ int Application::run() {
         EventPublisher publisher {config_.ipc.ui_events_endpoint, "ui.snapshot"};
         SequencerEventSubscriber sequencer_events {config_.ipc.sequencer_events_endpoint};
         ControlClient sequencer_client {config_.ipc.sequencer_control_endpoint};
+        ControlClient midi_client {config_.ipc.midi_control_endpoint};
         ControlServer control_server {config_.ipc.ui_control_endpoint, config_, page_controller};
 
         ServiceSnapshot service_snapshot;
@@ -82,6 +83,7 @@ int Application::run() {
         bool sequencer_hydrated = false;
         auto next_hydration_attempt = std::chrono::steady_clock::now();
         auto next_project_fetch = std::chrono::steady_clock::now();
+        auto next_software_fetch = std::chrono::steady_clock::now();
         std::optional<SequencerSongSummary> cached_song_summary;
         std::optional<std::uint64_t> cached_song_revision;
 
@@ -142,15 +144,24 @@ int Application::run() {
             // Render every semantic state transition before consuming the next
             // one so short press/release pairs remain visible on the display.
             for (int event_count = 0; event_count < 32; ++event_count) {
+                const auto previous_count_in = count_in_beats_remaining(sequencer_status);
+                const auto previous_bar = sequencer_status.bar;
+                const auto previous_beat = sequencer_status.beat;
                 bool semantic_state_changed = false;
                 if (!sequencer_events.poll_once(sequencer_status, semantic_state_changed)) {
                     break;
                 }
-                if (!semantic_state_changed) {
+                // Clock-only events also update the snapshots used by periodic rendering.
+                state_changed = true;
+                // Musical position needs the same immediate redraw as count-in;
+                // waiting for the display timer adds varying delay to each beat.
+                const bool recording_position_changed = sequencer_status.presentation.view == "recording" &&
+                    (previous_bar != sequencer_status.bar || previous_beat != sequencer_status.beat ||
+                     previous_count_in != count_in_beats_remaining(sequencer_status));
+                if (!semantic_state_changed && !recording_position_changed) {
                     continue;
                 }
 
-                state_changed = true;
                 const bool project_changed =
                     sequencer_status.song_revision.has_value() &&
                     (!cached_song_revision.has_value() ||
@@ -199,6 +210,16 @@ int Application::run() {
                     project_refreshed = true;
                 }
                 next_project_fetch = now + std::chrono::seconds(1);
+            }
+
+            if (sequencer_status.presentation.view == "settings") {
+                if (now >= next_software_fetch) {
+                    const auto info = midi_client.query_software_info("ui-service-software-info");
+                    for (auto& display : displays) display.snapshot.software_info = info;
+                    next_software_fetch = now + std::chrono::seconds(2);
+                }
+            } else {
+                next_software_fetch = now;
             }
 
             if (state_changed) {

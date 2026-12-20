@@ -62,6 +62,20 @@ void apply_presentation_json(const json& source, PresentationSummary& target) {
     if (source.contains("confirmation") && source["confirmation"].is_object()) {
         apply_confirmation_json(source["confirmation"], target.confirmation);
     }
+    target.list_editor = {};
+    if (target.editing && source.contains("list_editor") && source["list_editor"].is_object()) {
+        const auto& editor = source["list_editor"];
+        target.list_editor.active = editor.value("active", false);
+        target.list_editor.title = editor.value("title", std::string {});
+        target.list_editor.selected_index = editor.value("selected_index", 0U);
+        if (editor.contains("options") && editor["options"].is_array()) {
+            for (const auto& option : editor["options"]) {
+                if (!option.is_object()) continue;
+                const auto value = option.value("value", std::string {});
+                target.list_editor.options.push_back({value, option.value("label", value)});
+            }
+        }
+    }
 }
 
 void apply_sequencer_snapshot_json(const json& snap, UpstreamStatus& status) {
@@ -81,6 +95,7 @@ void apply_sequencer_snapshot_json(const json& snap, UpstreamStatus& status) {
     }
     if (snap.contains("bpm")) status.bpm = snap.value("bpm", 0.0);
     if (snap.contains("ppqn")) status.ppqn = snap.value("ppqn", static_cast<std::uint32_t>(0));
+    if (snap.contains("clock_input_ppqn")) status.clock_input_ppqn = snap.value("clock_input_ppqn", static_cast<std::uint32_t>(0));
     if (snap.contains("transport")) status.transport = snap.value("transport", std::string {});
     if (snap.contains("active_pattern")) status.active_pattern = snap.value("active_pattern", std::string {});
     if (snap.contains("presentation") && snap["presentation"].is_object()) {
@@ -128,14 +143,17 @@ void apply_sequencer_snapshot_json(const json& snap, UpstreamStatus& status) {
     if (snap.contains("active_clip_index")) {
         status.active_clip_index = snap.value("active_clip_index", static_cast<std::uint32_t>(0));
     }
-    status.midi_in_endpoint_id = snap.value("midi_in_endpoint_id", std::string{});
+    if (snap.contains("midi_in_endpoint_id")) status.midi_in_endpoint_id = snap.value("midi_in_endpoint_id", std::string{});
     if (snap.contains("midi_in_channel")) status.midi_in_channel = snap.value("midi_in_channel", -1);
-    status.midi_out_endpoint_id = snap.value("midi_out_endpoint_id", std::string{});
+    if (snap.contains("midi_out_endpoint_id")) status.midi_out_endpoint_id = snap.value("midi_out_endpoint_id", std::string{});
     if (snap.contains("midi_out_channel")) status.midi_out_channel = snap.value("midi_out_channel", -1);
     if (snap.contains("recording_quantize")) {
         status.recording_quantize = snap.value("recording_quantize", std::string {});
     }
     if (snap.contains("loop_quantize")) status.loop_quantize = snap.value("loop_quantize", std::string {});
+    if (snap.contains("count_in_enabled")) status.count_in_enabled = snap.value("count_in_enabled", false);
+    if (snap.contains("count_in_active")) status.count_in_active = snap.value("count_in_active", false);
+    if (snap.contains("count_in_bars")) status.count_in_bars = snap.value("count_in_bars", 1U);
 }
 
 json midi_json(const MidiEventSummary& midi) {
@@ -174,6 +192,15 @@ json ui_confirmation_json(const UiConfirmationSummary& confirmation) {
     };
 }
 
+json list_editor_json(const UiListEditorSummary& editor) {
+    auto options = json::array();
+    for (const auto& option : editor.options) {
+        options.push_back({{"value", option.value}, {"label", option.label}});
+    }
+    return {{"active", editor.active}, {"title", editor.title},
+            {"options", options}, {"selected_index", editor.selected_index}};
+}
+
 json presentation_json(const PresentationSummary& presentation) {
     return {
         {"view", presentation.view},
@@ -183,6 +210,7 @@ json presentation_json(const PresentationSummary& presentation) {
         {"focus_index", presentation.focus_index},
         {"editing", presentation.editing},
         {"confirmation", ui_confirmation_json(presentation.confirmation)},
+        {"list_editor", list_editor_json(presentation.list_editor)},
     };
 }
 
@@ -202,6 +230,9 @@ json sequencer_json(const UpstreamStatus& status) {
     if (status.ppqn.has_value()) {
         j["ppqn"] = *status.ppqn;
     }
+    if (status.clock_input_ppqn.has_value()) {
+        j["clock_input_ppqn"] = *status.clock_input_ppqn;
+    }
     if (!status.transport.empty()) {
         j["transport"] = status.transport;
     }
@@ -216,6 +247,9 @@ json sequencer_json(const UpstreamStatus& status) {
         j["clock_midi_source"] = status.clock_midi_source;
     }
     j["metronome_enabled"] = status.metronome_enabled;
+    j["count_in_enabled"] = status.count_in_enabled;
+    j["count_in_active"] = status.count_in_active;
+    j["count_in_bars"] = status.count_in_bars;
     if (!status.metronome_alsa_device.empty()) {
         j["metronome_alsa_device"] = status.metronome_alsa_device;
     }
@@ -270,6 +304,7 @@ json sequencer_json(const UpstreamStatus& status) {
                 {"midi_channel_in", track.midi_channel_in},
                 {"midi_channel_out", track.midi_channel_out},
                 {"send_sync_enabled", track.send_sync_enabled},
+                {"send_sync_ppqn", track.send_sync_ppqn},
                 {"controller_lanes", controller_lanes_json(track.controller_lanes)},
             });
         }
@@ -319,6 +354,7 @@ json snapshot_json(const UiSnapshot& snapshot) {
         {"render_count", snapshot.render_count},
         {"last_midi", midi_json(snapshot.last_midi)},
         {"sequencer", sequencer_json(snapshot.sequencer)},
+        {"software_info", snapshot.software_info},
     };
 }
 
@@ -622,6 +658,7 @@ SequencerSongSummary parse_song_summary_from_project(const json& project_json) {
             track.midi_in_endpoint_id = t.value("midi_in_endpoint_id", std::string{});
             track.midi_out_endpoint_id = t.value("midi_out_endpoint_id", std::string{});
             track.send_sync_enabled = t.value("send_sync_enabled", false);
+            track.send_sync_ppqn = t.value("send_sync_ppqn", 24U);
             track.midi_in_label = midi_label_for(
                 midi_labels,
                 track.midi_in_endpoint_id,
@@ -924,6 +961,28 @@ bool SequencerEventSubscriber::poll_once(UpstreamStatus& status, bool& semantic_
 
 ControlClient::ControlClient(std::string endpoint) : endpoint_(std::move(endpoint)) {}
 ControlClient::~ControlClient() = default;
+
+SoftwareInfoSummary ControlClient::query_software_info(const std::string& request_id) const {
+    const auto reply = request_control_json(endpoint_,
+        json{{"command", "list-modules"}, {"request_id", request_id}}, 100);
+    try {
+        if (!reply || !reply->value("ok", false)) return {};
+        const auto& modules = reply->at("data").at("modules");
+        if (!modules.is_array()) return {};
+        SoftwareInfoSummary info {.available = true, .modules = {}};
+        for (const auto& module : modules) {
+            EspModuleInfo item {.id = module.at("id").get<std::string>(), .version = {}, .build_date = {}};
+            if (module.contains("firmware") && module["firmware"].is_object()) {
+                item.version = module["firmware"].value("version", std::string{});
+                item.build_date = module["firmware"].value("build_date", std::string{});
+            }
+            info.modules.push_back(std::move(item));
+        }
+        return info;
+    } catch (const json::exception&) {
+        return {};
+    }
+}
 
 std::optional<UpstreamStatus> ControlClient::query_status(const std::string& request_id) const {
     spdlog::trace("sequencer status query endpoint={} request_id={}", endpoint_, request_id);
