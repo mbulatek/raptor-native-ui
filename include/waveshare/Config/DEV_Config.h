@@ -23,9 +23,7 @@
 #define IIC_CMD 0x00
 #define IIC_RAM 0x40
 
-#define UBYTE uint8_t
-#define UWORD uint16_t
-#define UDOUBLE uint32_t
+#include "DEV_Types.h"
 
 #define OLED_CS waveshare_dev_config_cs_pin()
 #define OLED_RST waveshare_dev_config_reset_pin()

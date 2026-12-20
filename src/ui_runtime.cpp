@@ -12,6 +12,25 @@ bool page_supported_by_display(const PageConfig& page, const DisplayConfig& disp
 
 }  // namespace
 
+std::optional<std::uint64_t> count_in_beats_remaining(const UpstreamStatus& status) {
+    if (!status.count_in_active) return std::nullopt;
+    const std::uint64_t bars = std::max(1U, status.count_in_bars);
+    const std::uint64_t beats = std::max(1U, status.beats_per_bar.value_or(4U));
+    const std::uint64_t total = bars * beats;
+    std::uint64_t elapsed;
+    if (status.tick && status.ppqn && *status.ppqn > 0) {
+        // Absolute count-in ticks do not wrap when the song is shorter than the pre-roll.
+        const long double beat_position = static_cast<long double>(*status.tick) *
+            std::max(1U, status.beat_unit.value_or(4U)) / (static_cast<long double>(*status.ppqn) * 4);
+        elapsed = static_cast<std::uint64_t>(std::min<long double>(beat_position, total - 1U));
+    } else {
+        const auto bar = std::clamp<std::uint64_t>(status.bar.value_or(1U), 1U, bars);
+        const auto beat = std::clamp<std::uint64_t>(status.beat.value_or(1U), 1U, beats);
+        elapsed = (bar - 1U) * beats + beat - 1U;
+    }
+    return total - elapsed;
+}
+
 void apply_page_assignment(UiSnapshot& snapshot, const PageController& page_controller) {
     if (const auto* page = page_controller.page_for_display(snapshot.display_id)) {
         snapshot.page_id = page->id;

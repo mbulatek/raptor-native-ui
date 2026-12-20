@@ -65,6 +65,15 @@ json ui_confirmation_json(const UiConfirmationSummary& confirmation) {
     };
 }
 
+json list_editor_json(const UiListEditorSummary& editor) {
+    auto options = json::array();
+    for (const auto& option : editor.options) {
+        options.push_back({{"value", option.value}, {"label", option.label}});
+    }
+    return {{"active", editor.active}, {"title", editor.title},
+            {"options", options}, {"selected_index", editor.selected_index}};
+}
+
 json presentation_json(const PresentationSummary& presentation) {
     return {
         {"view", presentation.view},
@@ -74,6 +83,7 @@ json presentation_json(const PresentationSummary& presentation) {
         {"focus_index", presentation.focus_index},
         {"editing", presentation.editing},
         {"confirmation", ui_confirmation_json(presentation.confirmation)},
+        {"list_editor", list_editor_json(presentation.list_editor)},
     };
 }
 
@@ -88,6 +98,10 @@ json sequencer_json(const UpstreamStatus& status) {
         j["transport"] = status.transport;
     }
     j["presentation"] = presentation_json(status.presentation);
+    j["metronome_enabled"] = status.metronome_enabled;
+    j["count_in_enabled"] = status.count_in_enabled;
+    j["count_in_active"] = status.count_in_active;
+    j["count_in_bars"] = status.count_in_bars;
     j["chord_pad_right_hand_octave"] = status.chord_pad_right_hand_octave;
     if (!status.recording_quantize.empty()) {
         j["recording_quantize"] = status.recording_quantize;
@@ -143,6 +157,7 @@ json ui_json(const UiSnapshot& ui) {
         {"render_count", ui.render_count},
         {"last_midi", midi_json(ui.last_midi)},
         {"sequencer", sequencer_json(ui.sequencer)},
+        {"software_info", ui.software_info},
     };
 }
 

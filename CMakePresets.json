@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "host-renderer",
+      "displayName": "Host YAML-to-PNG renderer",
+      "binaryDir": "${sourceDir}/build/host-renderer",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "RAPTOR_UI_BUILD_SERVICE": "OFF",
+        "RAPTOR_UI_BUILD_SPLASH": "OFF",
+        "RAPTOR_UI_BUILD_RENDERER": "ON",
+        "RAPTOR_UI_INSTALL_SYSTEMD_UNIT": "OFF",
+        "RAPTOR_UI_INSTALL_DEFAULT_CONFIG": "OFF",
+        "BUILD_TESTING": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "host-renderer", "configurePreset": "host-renderer" }
+  ],
+  "testPresets": [
+    {
+      "name": "host-renderer",
+      "configurePreset": "host-renderer",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

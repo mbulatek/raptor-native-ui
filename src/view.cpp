@@ -45,7 +45,22 @@ const PageConfig* page_for_presentation(const PageController& page_controller,
                page.type == view_id &&
                page_supported_by_display(page, display);
     });
-    return it == page_controller.pages().end() ? nullptr : &*it;
+    if (it != page_controller.pages().end()) return &*it;
+    // Software info uses the settings renderer, including with older device configs.
+    if (view_id == "settings" && page_id == "settings.software") {
+        const auto settings = std::find_if(page_controller.pages().begin(), page_controller.pages().end(), [&](const PageConfig& page) {
+            return page.type == "settings" && page_supported_by_display(page, display);
+        });
+        if (settings != page_controller.pages().end()) return &*settings;
+    }
+    // Reuse recording presets from configurations predating the semantic page.
+    if (view_id == "recording" && page_id == "recording.main") {
+        const auto recording = std::find_if(page_controller.pages().begin(), page_controller.pages().end(), [&](const PageConfig& page) {
+            return page.type == "recording" && page_supported_by_display(page, display);
+        });
+        if (recording != page_controller.pages().end()) return &*recording;
+    }
+    return nullptr;
 }
 
 }  // namespace
@@ -89,6 +104,10 @@ bool View::apply(UiSnapshot& snapshot, const PageController& page_controller) co
     }
 
     apply_page(snapshot, *page);
+    if (snapshot.sequencer.presentation.page == "settings.software") {
+        snapshot.page_id = "settings.software";
+        snapshot.page_title = "Software info";
+    }
     return true;
 }
 
@@ -98,6 +117,7 @@ ViewRegistry::ViewRegistry()
           View {"track", "Track"},
           View {"chords", "Chords"},
           View {"settings", "Settings"},
+          View {"recording", "Recording"},
       } {}
 
 const View* ViewRegistry::find(const std::string_view id) const {
